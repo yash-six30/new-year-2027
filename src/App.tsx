@@ -21,7 +21,7 @@ import { Timeline } from './scenes/Timeline';
 import { UnlockCountdown } from './scenes/UnlockCountdown';
 import type { SceneId, VaultContent, VaultManifest } from './types';
 
-const UNLOCK_AT = '2026-12-31T23:55:00+05:30';
+const UNLOCK_AT = '2026-12-25T15:46:00+05:30';
 
 export default function App() {
   const [scene, setScene] = useState<SceneId>('countdown');
