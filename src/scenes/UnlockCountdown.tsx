@@ -46,7 +46,18 @@ export function UnlockCountdown({ onComplete }: UnlockCountdownProps) {
   }, [count, onComplete]);
 
   return (
-    <div className="scene-layer">
+    <div
+      style={{
+        position: 'absolute',
+        inset: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 20,
+        textAlign: 'center',
+      }}
+    >
       <canvas
         ref={canvasRef}
         aria-hidden="true"
@@ -60,39 +71,54 @@ export function UnlockCountdown({ onComplete }: UnlockCountdownProps) {
         }}
       />
 
-      <div className="scene-inner scene-centered">
+      <div
+        style={{
+          position: 'relative',
+          zIndex: 10,
+          width: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 18,
+        }}
+      >
+        <SparkleIcon size={32} />
+
         <div
           style={{
+            minHeight: 110,
             display: 'flex',
-            flexDirection: 'column',
             alignItems: 'center',
-            gap: 12,
+            justifyContent: 'center',
           }}
         >
-          <SparkleIcon size={34} />
           <AnimatePresence mode="wait">
-            <motion.div
+            <motion.span
               key={count}
-              initial={{ scale: 0.45, opacity: 0, y: 18 }}
+              initial={{ scale: 0.45, opacity: 0, y: 14 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 1.45, opacity: 0, y: -12 }}
-              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+              exit={{ scale: 1.4, opacity: 0, y: -10 }}
+              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
               style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: 'clamp(6rem, 28vw, 8.2rem)',
+                fontFamily: 'var(--font-body)',
+                fontSize: 'clamp(5.2rem, 24vw, 6.8rem)',
                 fontWeight: 700,
                 lineHeight: 1,
                 color: 'var(--terracotta)',
-                textShadow: '0 10px 28px rgba(201, 120, 93, 0.25)',
+                textShadow: '0 10px 28px rgba(201, 120, 93, 0.22)',
+                display: 'block',
+                textAlign: 'center',
               }}
             >
               {count}
-            </motion.div>
+            </motion.span>
           </AnimatePresence>
-          <p className="body-text" style={{ fontSize: '0.96rem', opacity: 0.85 }}>
-            Taiyaar ho jao...
-          </p>
         </div>
+
+        <p className="body-text" style={{ fontSize: '0.96rem', opacity: 0.85, margin: 0 }}>
+          Taiyaar ho jao...
+        </p>
       </div>
     </div>
   );
