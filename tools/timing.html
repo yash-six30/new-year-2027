@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Letter Timing Tool (Local Only)</title>
+    <style>
+      :root {
+        --cream: #fff6ec;
+        --blush: #f4c7c3;
+        --terracotta: #c9785d;
+        --cocoa: #4a342e;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 28px 18px 60px;
+        font-family: Georgia, serif;
+        background: var(--cream);
+        color: var(--cocoa);
+      }
+      .wrap {
+        max-width: 720px;
+        margin: 0 auto;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 1.7rem;
+      }
+      p.hint {
+        margin: 0 0 20px;
+        opacity: 0.78;
+        line-height: 1.5;
+      }
+      .card {
+        background: #fffdf9;
+        border: 1px solid rgba(201, 120, 93, 0.35);
+        border-radius: 16px;
+        padding: 18px;
+        margin-bottom: 18px;
+        box-shadow: 0 8px 24px rgba(74, 52, 46, 0.08);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+      label.file-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border-radius: 999px;
+        border: 1px solid rgba(201, 120, 93, 0.4);
+        background: var(--cream);
+        cursor: pointer;
+        font-size: 0.92rem;
+      }
+      button {
+        border: none;
+        border-radius: 999px;
+        padding: 12px 22px;
+        font-family: inherit;
+        font-size: 0.95rem;
+        cursor: pointer;
+        background: var(--terracotta);
+        color: #fffaf5;
+      }
+      button.secondary {
+        background: #f8e4dc;
+        color: var(--cocoa);
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      audio {
+        width: 100%;
+        margin: 12px 0;
+      }
+      .lines {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .line-item {
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(74, 52, 46, 0.12);
+        background: #fffaf4;
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: flex-start;
+      }
+      .line-item.active {
+        border-color: var(--terracotta);
+        background: #fae4de;
+      }
+      .line-item.done {
+        opacity: 0.72;
+      }
+      .time-badge {
+        font-family: monospace;
+        font-size: 0.8rem;
+        white-space: nowrap;
+        color: var(--terracotta);
+      }
+      textarea {
+        width: 100%;
+        min-height: 220px;
+        font-family: monospace;
+        font-size: 0.82rem;
+        border-radius: 12px;
+        border: 1px solid rgba(74, 52, 46, 0.2);
+        padding: 12px;
+        background: #fffaf4;
+        color: var(--cocoa);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>Letter Timing Tool (Local Only)</h1>
+      <p class="hint">
+        Load <code>content/audio/voice.mp3</code> and <code>content/data/content.json</code>.
+        Press Play, then tap <strong>Space</strong> (or click <strong>Mark Next Line</strong>) at the exact moment each line begins.
+      </p>
+
+      <div class="card">
+        <div class="row">
+          <label class="file-btn">
+            🎧 Load voice.mp3
+            <input id="audioInput" type="file" accept="audio/*" hidden />
+          </label>
+          <label class="file-btn">
+            📄 Load content.json
+            <input id="jsonInput" type="file" accept="application/json" hidden />
+          </label>
+          <span id="status" style="font-size: 0.88rem; opacity: 0.75">Waiting for files...</span>
+        </div>
+
+        <audio id="player" controls></audio>
+
+        <div class="row">
+          <button id="markBtn" type="button" disabled>Mark Next Line (Space)</button>
+          <button id="resetBtn" type="button" class="secondary" disabled>Reset Timings</button>
+          <button id="downloadBtn" type="button" class="secondary" disabled>Download Updated content.json</button>
+          <button id="copyBtn" type="button" class="secondary" disabled>Copy JSON</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin: 0 0 8px">Lines (<span id="progress">0 / 0</span>)</h3>
+        <div id="lines" class="lines"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin: 0 0 8px">Output JSON (<code>letter</code> preview)</h3>
+        <textarea id="output" readonly placeholder="Updated letter timings will appear here..."></textarea>
+      </div>
+    </div>
+
+    <script>
+      const audioInput = document.getElementById('audioInput');
+      const jsonInput = document.getElementById('jsonInput');
+      const player = document.getElementById('player');
+      const statusEl = document.getElementById('status');
+      const linesEl = document.getElementById('lines');
+      const progressEl = document.getElementById('progress');
+      const markBtn = document.getElementById('markBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const copyBtn = document.getElementById('copyBtn');
+      const outputEl = document.getElementById('output');
+
+      let fullData = null;
+      let nextIdx = 0;
+
+      function round2(n) {
+        return Math.round(n * 100) / 100;
+      }
+
+      function render() {
+        if (!fullData || !Array.isArray(fullData.letter)) return;
+        const total = fullData.letter.length;
+        progressEl.textContent = `${Math.min(nextIdx, total)} / ${total}`;
+        linesEl.innerHTML = '';
+
+        fullData.letter.forEach((line, i) => {
+          const div = document.createElement('div');
+          div.className = 'line-item' + (i === nextIdx ? ' active' : '') + (line.start !== null ? ' done' : '');
+          const textSpan = document.createElement('span');
+          textSpan.textContent = `${i + 1}. ${line.text}`;
+          const badge = document.createElement('span');
+          badge.className = 'time-badge';
+          badge.textContent =
+            line.start !== null
+              ? `${line.start.toFixed(2)}s → ${line.end !== null ? line.end.toFixed(2) + 's' : '...'}`
+              : '--';
+          div.appendChild(textSpan);
+          div.appendChild(badge);
+          linesEl.appendChild(div);
+        });
+
+        outputEl.value = JSON.stringify(fullData.letter, null, 2);
+        const ready = Boolean(fullData && player.src);
+        markBtn.disabled = !ready || nextIdx >= total;
+        resetBtn.disabled = !fullData;
+        downloadBtn.disabled = !fullData;
+        copyBtn.disabled = !fullData;
+      }
+
+      audioInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        player.src = URL.createObjectURL(file);
+        statusEl.textContent = `Loaded audio: ${file.name}`;
+        render();
+      });
+
+      jsonInput.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          fullData = JSON.parse(text);
+          nextIdx = 0;
+          statusEl.textContent = `Loaded ${fullData.letter.length} lines from ${file.name}`;
+          render();
+        } catch (err) {
+          statusEl.textContent = 'Invalid JSON file.';
+        }
+      });
+
+      player.addEventListener('ended', () => {
+        if (!fullData) return;
+        const last = fullData.letter[fullData.letter.length - 1];
+        if (last && last.start !== null && last.end === null) {
+          last.end = round2(player.duration || player.currentTime);
+          render();
+        }
+      });
+
+      function markNext() {
+        if (!fullData || !player.src) return;
+        const total = fullData.letter.length;
+        if (nextIdx >= total) return;
+
+        const now = round2(player.currentTime);
+        if (nextIdx > 0 && fullData.letter[nextIdx - 1].end === null) {
+          fullData.letter[nextIdx - 1].end = now;
+        }
+        fullData.letter[nextIdx].start = now;
+        fullData.letter[nextIdx].end = null;
+        nextIdx += 1;
+        render();
+      }
+
+      markBtn.addEventListener('click', markNext);
+
+      resetBtn.addEventListener('click', () => {
+        if (!fullData) return;
+        fullData.letter.forEach((l) => {
+          l.start = null;
+          l.end = null;
+        });
+        nextIdx = 0;
+        render();
+      });
+
+      downloadBtn.addEventListener('click', () => {
+        if (!fullData) return;
+        // Close last line end if still null
+        const last = fullData.letter[fullData.letter.length - 1];
+        if (last && last.start !== null && last.end === null) {
+          last.end = round2(player.duration || last.start + 4);
+        }
+        const blob = new Blob([JSON.stringify(fullData, null, 2) + '\n'], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'content.json';
+        a.click();
+      });
+
+      copyBtn.addEventListener('click', async () => {
+        if (!fullData) return;
+        await navigator.clipboard.writeText(JSON.stringify(fullData, null, 2) + '\n');
+        statusEl.textContent = 'Copied full content.json to clipboard!';
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'INPUT') {
+          if (!markBtn.disabled) {
+            e.preventDefault();
+            markNext();
+          }
+        }
+      });
+    </script>
+  </body>
+</html>

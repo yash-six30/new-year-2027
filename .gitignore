@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+dist/
+
+# Private owner content (NEVER commit)
+content/
+content.json
+music.mp3
+voice.mp3
+
+# Environment variables & secrets (NEVER commit)
+.env
+.env.*
+!.env.example
+
+# Encrypted vault output (generated locally before deploy, or keep ignored)
+# Uncomment the line below if you prefer running encrypt in CI; keep tracked only if deploying pre-built vault
+# public/vault/
+
+# OS & editor junk
+.DS_Store
+*.log
+.vercel/
