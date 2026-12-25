@@ -59,12 +59,13 @@ export function Finale({
           <motion.button
             type="button"
             className="btn-primary"
-            style={{ minWidth: 220, marginTop: 6 }}
+            style={{ minWidth: 225, marginTop: 6 }}
             initial={{ opacity: 0, y: 14, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             onClick={onOpenCelebration}
           >
-            Aakhri surprise
+            <SparkleIcon size={17} color="#FFFAF5" accent="#FFE4C7" />
+            <span>2027 mein chalein?</span>
           </motion.button>
         ) : null}
       </div>

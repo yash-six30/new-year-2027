@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useAnimation } from 'framer-motion';
 import { PUBLIC_UI } from '../data/publicUi';
 import { stripEmoji } from '../lib/stripEmoji';
-import { HeartIcon, SparkleIcon } from './CuteIcons';
+import { CuteFaceIcon, HeartIcon, SparkleIcon } from './CuteIcons';
 
 interface PasswordGateProps {
   onSubmitPassword: (digits: string) => Promise<void>;
@@ -11,103 +11,32 @@ interface PasswordGateProps {
   shakeKey: number;
 }
 
+type ActivePicker = 'day' | 'month' | 'year' | null;
+
 const DAYS = Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0'));
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const YEARS = Array.from({ length: 21 }, (_, i) => String(1990 + i));
 
-interface DateTileProps {
-  label: string;
-  items: string[];
-  valueIdx: number | null;
-  placeholder: string;
-  onChange: (nextIdx: number) => void;
-  defaultStartIdx: number;
-}
-
-function DateTile({
-  label,
-  items,
-  valueIdx,
-  placeholder,
-  onChange,
-  defaultStartIdx,
-}: DateTileProps) {
-  const [dir, setDir] = useState(1);
-
-  const step = (delta: number) => {
-    setDir(delta);
-    if (valueIdx === null) {
-      onChange(defaultStartIdx);
-      return;
-    }
-    const next = (valueIdx + delta + items.length) % items.length;
-    onChange(next);
-  };
-
-  const handleWheel = (e: React.WheelEvent) => {
-    if (Math.abs(e.deltaY) < 6) return;
-    step(e.deltaY > 0 ? 1 : -1);
-  };
-
-  const display = valueIdx !== null ? items[valueIdx] : placeholder;
-
-  return (
-    <div className={`date-tile${valueIdx !== null ? ' filled' : ''}`} onWheel={handleWheel}>
-      <span className="date-tile-label">{label}</span>
-
-      <button
-        type="button"
-        className="date-tile-btn"
-        aria-label={`Increase ${label}`}
-        onClick={() => step(1)}
-      >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points="18 15 12 9 6 15" />
-        </svg>
-      </button>
-
-      <div
-        className="date-tile-value-wrap"
-        onClick={() => step(1)}
-        role="button"
-        tabIndex={0}
-        aria-label={`Select ${label}`}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            step(1);
-          } else if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            step(-1);
-          }
-        }}
-      >
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.span
-            key={display}
-            className={`date-tile-value${valueIdx === null ? ' empty' : ''}`}
-            initial={{ y: dir * 20, opacity: 0, scale: 0.9 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: dir * -20, opacity: 0, scale: 0.9 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-          >
-            {display}
-          </motion.span>
-        </AnimatePresence>
-      </div>
-
-      <button
-        type="button"
-        className="date-tile-btn"
-        aria-label={`Decrease ${label}`}
-        onClick={() => step(-1)}
-      >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points="6 9 12 15 18 9" />
-        </svg>
-      </button>
-    </div>
-  );
+function getFunnyReaction(
+  dayIdx: number | null,
+  monthIdx: number | null,
+  yearIdx: number | null
+): string {
+  if (yearIdx !== null) {
+    const yr = 1990 + yearIdx;
+    if (yr <= 1994) return 'Itni bhi senior nahi ho madam, sach batao';
+    if (yr >= 2006) return 'Bacchi banne ki koshish? Pakdi gayi';
+  }
+  if (dayIdx !== null && monthIdx === null && yearIdx === null) {
+    return 'Chalo din toh hua, ab mahina bhi batao';
+  }
+  if (dayIdx !== null && monthIdx !== null && yearIdx === null) {
+    return 'Saal chhupana mat, umar sabko pata hai';
+  }
+  if (dayIdx !== null && monthIdx !== null && yearIdx !== null) {
+    return 'Lock toh pakka khulne wala hai... shayad';
+  }
+  return 'Tap karke seedha apna birthday chuno';
 }
 
 export function PasswordGate({
@@ -120,6 +49,7 @@ export function PasswordGate({
   const [dayIdx, setDayIdx] = useState<number | null>(null);
   const [monthIdx, setMonthIdx] = useState<number | null>(null);
   const [yearIdx, setYearIdx] = useState<number | null>(null);
+  const [activePicker, setActivePicker] = useState<ActivePicker>(null);
   const controls = useAnimation();
 
   useEffect(() => {
@@ -132,6 +62,7 @@ export function PasswordGate({
   }, [shakeKey, controls]);
 
   const isComplete = dayIdx !== null && monthIdx !== null && yearIdx !== null;
+  const funnyLine = getFunnyReaction(dayIdx, monthIdx, yearIdx);
 
   const handleOpen = async () => {
     if (!isComplete || isUnlocking) return;
@@ -152,22 +83,11 @@ export function PasswordGate({
         >
           <motion.div animate={controls}>
             <motion.div
-              animate={{ scale: [1, 1.06, 1] }}
-              transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-              style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}
-              aria-hidden="true"
+              animate={{ rotate: [0, -4, 4, 0] }}
+              transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+              style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}
             >
-              <svg width="46" height="46" viewBox="0 0 64 64" fill="none">
-                <circle cx="32" cy="32" r="28" fill="#FAE1DE" />
-                <rect x="18" y="30" width="28" height="19" rx="6" fill="#C9785D" />
-                <path
-                  d="M24 30v-5c0-4.4 3.6-8 8-8s8 3.6 8 8v5"
-                  stroke="#4A342E"
-                  strokeWidth="3.2"
-                  strokeLinecap="round"
-                />
-                <circle cx="32" cy="39" r="2.8" fill="#FFF6EC" />
-              </svg>
+              <CuteFaceIcon mood={errorText ? 'pleading' : isComplete ? 'blush' : 'happy'} size={54} />
             </motion.div>
 
             <h1 className="heading-lg" style={{ marginBottom: 6 }}>
@@ -178,38 +98,129 @@ export function PasswordGate({
               {stripEmoji(PUBLIC_UI.gateHint)}
             </p>
 
-            <div className="date-tiles">
-              <DateTile
-                label="Day"
-                items={DAYS}
-                valueIdx={dayIdx}
-                placeholder="--"
-                onChange={setDayIdx}
-                defaultStartIdx={0}
-              />
-              <DateTile
-                label="Month"
-                items={MONTHS}
-                valueIdx={monthIdx}
-                placeholder="---"
-                onChange={setMonthIdx}
-                defaultStartIdx={0}
-              />
-              <DateTile
-                label="Year"
-                items={YEARS}
-                valueIdx={yearIdx}
-                placeholder="----"
-                onChange={setYearIdx}
-                defaultStartIdx={10}
-              />
+            {/* 3 instant-tap date chips */}
+            <div className="date-chips">
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                className={`date-chip${activePicker === 'day' ? ' active' : ''}${dayIdx !== null ? ' filled' : ''}`}
+                onClick={() => setActivePicker((p) => (p === 'day' ? null : 'day'))}
+              >
+                <span className="date-tile-label">Day</span>
+                <span className={`date-tile-value${dayIdx === null ? ' empty' : ''}`}>
+                  {dayIdx !== null ? DAYS[dayIdx] : '--'}
+                </span>
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                className={`date-chip${activePicker === 'month' ? ' active' : ''}${monthIdx !== null ? ' filled' : ''}`}
+                onClick={() => setActivePicker((p) => (p === 'month' ? null : 'month'))}
+              >
+                <span className="date-tile-label">Month</span>
+                <span className={`date-tile-value${monthIdx === null ? ' empty' : ''}`}>
+                  {monthIdx !== null ? MONTHS[monthIdx] : '---'}
+                </span>
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                className={`date-chip${activePicker === 'year' ? ' active' : ''}${yearIdx !== null ? ' filled' : ''}`}
+                onClick={() => setActivePicker((p) => (p === 'year' ? null : 'year'))}
+              >
+                <span className="date-tile-label">Year</span>
+                <span className={`date-tile-value${yearIdx === null ? ' empty' : ''}`}>
+                  {yearIdx !== null ? YEARS[yearIdx] : '----'}
+                </span>
+              </motion.button>
             </div>
 
-            <div style={{ minHeight: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 10 }}>
+            {/* Instant 1-tap grid picker */}
+            <AnimatePresence mode="wait">
+              {activePicker === 'day' && (
+                <motion.div
+                  key="grid-day"
+                  className="quick-grid quick-grid-days"
+                  initial={{ opacity: 0, height: 0, y: -6 }}
+                  animate={{ opacity: 1, height: 'auto', y: 0 }}
+                  exit={{ opacity: 0, height: 0, y: -6 }}
+                  transition={{ duration: 0.22 }}
+                >
+                  {DAYS.map((d, idx) => (
+                    <button
+                      key={d}
+                      type="button"
+                      className={`quick-cell${dayIdx === idx ? ' selected' : ''}`}
+                      onClick={() => {
+                        setDayIdx(idx);
+                        setActivePicker(monthIdx === null ? 'month' : yearIdx === null ? 'year' : null);
+                      }}
+                    >
+                      {d}
+                    </button>
+                  ))}
+                </motion.div>
+              )}
+
+              {activePicker === 'month' && (
+                <motion.div
+                  key="grid-month"
+                  className="quick-grid quick-grid-months"
+                  initial={{ opacity: 0, height: 0, y: -6 }}
+                  animate={{ opacity: 1, height: 'auto', y: 0 }}
+                  exit={{ opacity: 0, height: 0, y: -6 }}
+                  transition={{ duration: 0.22 }}
+                >
+                  {MONTHS.map((m, idx) => (
+                    <button
+                      key={m}
+                      type="button"
+                      className={`quick-cell${monthIdx === idx ? ' selected' : ''}`}
+                      onClick={() => {
+                        setMonthIdx(idx);
+                        setActivePicker(yearIdx === null ? 'year' : dayIdx === null ? 'day' : null);
+                      }}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </motion.div>
+              )}
+
+              {activePicker === 'year' && (
+                <motion.div
+                  key="grid-year"
+                  className="quick-grid quick-grid-years"
+                  initial={{ opacity: 0, height: 0, y: -6 }}
+                  animate={{ opacity: 1, height: 'auto', y: 0 }}
+                  exit={{ opacity: 0, height: 0, y: -6 }}
+                  transition={{ duration: 0.22 }}
+                >
+                  {YEARS.map((y, idx) => (
+                    <button
+                      key={y}
+                      type="button"
+                      className={`quick-cell${yearIdx === idx ? ' selected' : ''}`}
+                      onClick={() => {
+                        setYearIdx(idx);
+                        setActivePicker(dayIdx === null ? 'day' : monthIdx === null ? 'month' : null);
+                      }}
+                    >
+                      {y}
+                    </button>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Funny reaction / error message */}
+            <div style={{ minHeight: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '8px 0 12px' }}>
               <AnimatePresence mode="wait">
                 {errorText ? (
                   <motion.p
-                    key="err"
+                    key={`err-${shakeKey}`}
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -6 }}
@@ -222,31 +233,18 @@ export function PasswordGate({
                   >
                     {stripEmoji(errorText)}
                   </motion.p>
-                ) : isComplete ? (
+                ) : (
                   <motion.div
-                    key="preview"
+                    key={funnyLine}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
                     className="date-preview-pill"
                     style={{ marginBottom: 0 }}
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
                   >
-                    <SparkleIcon size={14} />
-                    <span>
-                      {DAYS[dayIdx]} {MONTHS[monthIdx]} {YEARS[yearIdx]}
-                    </span>
-                    <HeartIcon size={12} color="#C9785D" />
+                    {isComplete ? <SparkleIcon size={13} /> : <HeartIcon size={12} color="#C9785D" />}
+                    <span>{funnyLine}</span>
                   </motion.div>
-                ) : (
-                  <motion.p
-                    key="hint"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    style={{ margin: 0, fontSize: '0.78rem', color: 'var(--cocoa-muted)' }}
-                  >
-                    Arrows tap karo ya scroll karo
-                  </motion.p>
                 )}
               </AnimatePresence>
             </div>

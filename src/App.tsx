@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Countdown } from './components/Countdown';
+import { FullscreenButton } from './components/FullscreenButton';
 import { LockBackground } from './components/LockBackground';
 import { MuteButton } from './components/MuteButton';
 import { PasswordGate } from './components/PasswordGate';
@@ -213,7 +214,8 @@ export default function App() {
         )}
         <div className="paper-grain" aria-hidden="true" />
 
-        {/* Persistent manual mute/unmute toggle on post-unlock screens */}
+        {/* Optional full-screen toggle on mobile + persistent mute/unmute toggle */}
+        <FullscreenButton />
         {!isLocked && musicReady ? (
           <MuteButton muted={musicMuted} onToggle={handleToggleMute} />
         ) : null}
